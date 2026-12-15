@@ -1,0 +1,22 @@
+{
+  "name": "babelfish",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Privacy-first PWA that polishes second-language messages without sanding off your voice. BYOK via OpenRouter.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host",
+    "typecheck": "tsc --noEmit",
+    "icons": "node scripts/make-icons.mjs"
+  },
+  "dependencies": {
+    "preact": "^11.3.0"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vite": "^8.4.3"
+  }
+}
