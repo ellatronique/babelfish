@@ -30,6 +30,8 @@ export function App() {
   const [showContext, setShowContext] = useState(() => !!draft.context);
   const [result, setResult] = useState<{ draft: string; data: PolishResult } | null>(null);
   const [error, setError] = useState('');
+  const [errorDebug, setErrorDebug] = useState('');
+  const [debugCopied, setDebugCopied] = useState(false);
   const [busy, setBusy] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(() => !loadSettings().apiKey);
   const [update, setUpdate] = useState<ServiceWorker | null>(null);
@@ -61,6 +63,7 @@ export function App() {
     }
     setBusy(true);
     setError('');
+    setErrorDebug('');
     const ctrl = new AbortController();
     abortRef.current = ctrl;
     const sent = draft.text;
@@ -70,6 +73,8 @@ export function App() {
       requestAnimationFrame(() => resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
     } catch (e) {
       setError(e instanceof PolishError ? e.message : String(e));
+      setErrorDebug(e instanceof PolishError && e.debug ? e.debug : '');
+      setDebugCopied(false);
     } finally {
       setBusy(false);
       abortRef.current = null;
@@ -87,6 +92,7 @@ export function App() {
     setDraft({ text: '', context: '' });
     setResult(null);
     setError('');
+    setErrorDebug('');
   }
 
   return (
@@ -177,9 +183,25 @@ export function App() {
         </div>
         {busy && <p class="status" aria-live="polite">Polishing with {settings.model.split('/').pop()}...</p>}
         {error && (
-          <p class="error" role="alert">
-            {error}
-          </p>
+          <div class="error-box" role="alert">
+            <p class="error">{error}</p>
+            {errorDebug && (
+              <>
+                <button
+                  class="btn small ghost"
+                  onClick={() =>
+                    navigator.clipboard.writeText(errorDebug).then(
+                      () => setDebugCopied(true),
+                      () => setDebugCopied(false),
+                    )
+                  }
+                >
+                  {debugCopied ? 'Copied ✓' : 'Copy error details'}
+                </button>
+                <small>Has no API key, but can include the start of the reply, so check it before you share.</small>
+              </>
+            )}
+          </div>
         )}
 
         {result && (

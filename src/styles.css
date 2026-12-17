@@ -370,6 +370,18 @@ select:focus {
   margin: 0;
 }
 
+.error-box {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.error-box small {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
 .banner {
   display: flex;
   align-items: center;

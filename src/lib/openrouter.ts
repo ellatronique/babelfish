@@ -8,9 +8,12 @@ const TIMEOUT_MS = 45_000;
 
 export class PolishError extends Error {
   status?: number;
-  constructor(message: string, status?: number) {
+  /** Diagnostic summary of what the model sent back, for the "Copy error details" button. Never contains the API key. */
+  debug?: string;
+  constructor(message: string, status?: number, debug?: string) {
     super(message);
     this.status = status;
+    this.debug = debug;
   }
 }
 
@@ -30,7 +33,8 @@ async function call(s: Settings, user: string, mode: FormatMode, signal: AbortSi
       { role: 'user', content: user },
     ],
     temperature: s.polish === 'light' ? 0.2 : 0.5,
-    max_tokens: 1500,
+    // Generous: some models spend part of this on hidden reasoning before writing the JSON.
+    max_tokens: 4000,
   };
   const rf = responseFormat(mode);
   if (rf) body.response_format = rf;
@@ -86,8 +90,17 @@ export async function polish(s: Settings, draft: string, theirMessage: string, o
         const data = await res.json();
         // OpenRouter can return 200 with an error object (e.g. upstream failure mid-route).
         if (data?.error) throw new PolishError(friendlyError(data.error.code ?? 500, data.error.message));
-        const content: string = data?.choices?.[0]?.message?.content ?? '';
-        return normalise(parseJson(content), draft);
+        const choice = data?.choices?.[0];
+        const content = extractContent(choice?.message);
+        const parsed = parseJson(content) ?? parseJson(typeof choice?.message?.reasoning === 'string' ? choice.message.reasoning : '');
+        if (parsed === undefined) {
+          const debug = describeReply(s.model, mode, choice, content);
+          if (choice?.finish_reason === 'length') {
+            throw new PolishError('The model ran out of room before finishing its answer. Try again, or pick another model.', 200, debug);
+          }
+          throw new PolishError("The model's reply wasn't valid JSON. Try again, or try another model.", 200, debug);
+        }
+        return normalise(parsed, draft);
       }
       lastStatus = res.status;
       lastDetail = await errorDetail(res);
@@ -106,23 +119,88 @@ export async function polish(s: Settings, draft: string, theirMessage: string, o
   }
 }
 
-/** Pulls the first JSON object out of a reply, tolerating code fences or chatter around it. */
-function parseJson(text: string): unknown {
-  const trimmed = text.trim().replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '');
-  try {
-    return JSON.parse(trimmed);
-  } catch {
-    const start = trimmed.indexOf('{');
-    const end = trimmed.lastIndexOf('}');
-    if (start >= 0 && end > start) {
-      try {
-        return JSON.parse(trimmed.slice(start, end + 1));
-      } catch {
-        /* fall through */
+type Message = { content?: unknown; reasoning?: unknown; tool_calls?: { function?: { arguments?: unknown } }[] } | undefined;
+
+/**
+ * Gets the reply text wherever the provider put it: a plain string, a list of content parts,
+ * or (for providers that implement JSON mode with tools) a tool call's arguments.
+ */
+function extractContent(msg: Message): string {
+  const c = msg?.content;
+  if (typeof c === 'string' && c.trim()) return c;
+  if (Array.isArray(c)) {
+    const text = c
+      .map((p) => (typeof p === 'string' ? p : typeof p?.text === 'string' ? p.text : ''))
+      .join('')
+      .trim();
+    if (text) return text;
+  }
+  const args = msg?.tool_calls?.[0]?.function?.arguments;
+  if (typeof args === 'string') return args;
+  if (args && typeof args === 'object') return JSON.stringify(args);
+  return '';
+}
+
+/**
+ * Finds the first complete JSON object in a reply and parses it. Tolerates code fences,
+ * chatter before or after, and raw line breaks inside strings (common when the message has
+ * several lines). Returns undefined when there is no usable object.
+ */
+export function parseJson(text: string): unknown {
+  if (!text) return undefined;
+  const start = text.indexOf('{');
+  if (start < 0) return undefined;
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  let out = '';
+  for (let i = start; i < text.length; i++) {
+    const ch = text[i];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === '\\') escaped = true;
+      else if (ch === '"') inString = false;
+      else if (ch === '\n') {
+        out += '\\n';
+        continue;
+      } else if (ch === '\r') {
+        out += '\\r';
+        continue;
+      } else if (ch === '\t') {
+        out += '\\t';
+        continue;
+      }
+    } else if (ch === '"') inString = true;
+    else if (ch === '{') depth++;
+    else if (ch === '}') {
+      depth--;
+      if (depth === 0) {
+        try {
+          return JSON.parse(out + ch);
+        } catch {
+          return undefined;
+        }
       }
     }
-    throw new PolishError("The model's reply wasn't valid JSON. Try again, or try another model.");
+    out += ch;
   }
+  return undefined; // never closed: the reply was cut off
+}
+
+/** A short, key-free description of an unusable reply, for bug reports. */
+function describeReply(model: string, mode: FormatMode, choice: any, content: string): string {
+  const msg = choice?.message ?? {};
+  const shape = Array.isArray(msg.content) ? 'array' : msg.content === null ? 'null' : typeof msg.content;
+  return [
+    `model: ${model}`,
+    `format: ${mode}`,
+    `finish_reason: ${choice?.finish_reason ?? '?'} (native: ${choice?.native_finish_reason ?? '?'})`,
+    `content: ${shape}, ${content.length} chars`,
+    `reasoning: ${typeof msg.reasoning === 'string' ? `${msg.reasoning.length} chars` : 'none'}`,
+    `tool_calls: ${Array.isArray(msg.tool_calls) ? msg.tool_calls.length : 0}`,
+    `start: ${JSON.stringify(content.slice(0, 160))}`,
+    `end: ${JSON.stringify(content.slice(-80))}`,
+  ].join('\n');
 }
 
 /** Never trust model output shape: coerce into something the UI can always render. */
