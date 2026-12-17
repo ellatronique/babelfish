@@ -108,7 +108,7 @@ export function App() {
 
       <header class="topbar">
         <h1>
-          Babelfish <span class="sub">{settings.targetLanguage.split(' ')[0]} en chantier</span>
+          Babelfish <span class="sub">Context en chantier</span>
         </h1>
         <button class="icon-btn" aria-label="Settings" onClick={() => setSettingsOpen(true)}>
           <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
