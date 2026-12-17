@@ -499,6 +499,58 @@ select:focus {
   text-align: center;
 }
 
+/* ---------- about ---------- */
+
+.about {
+  border-top: 2px solid var(--line);
+  padding-top: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.about h3 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.about dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.2rem 1rem;
+  margin: 0;
+}
+
+.about dt {
+  font-weight: 700;
+}
+
+.about dd {
+  margin: 0;
+}
+
+.update-status {
+  margin: 0;
+  font-weight: 600;
+}
+
+.update-status.current {
+  color: var(--to);
+}
+
+.update-status.newer {
+  background: var(--warn-bg);
+  border-left: 5px solid var(--warn-line);
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+}
+
+.small-print {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
 /* ---------- settings sheet ---------- */
 
 .sheet {

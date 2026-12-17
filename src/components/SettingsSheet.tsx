@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { listModels, type ModelInfo } from '../lib/openrouter';
+import { About } from './About';
 import { forgetEverything, SUGGESTED_MODELS, VOICE_PRESETS, type Settings } from '../lib/settings';
 
 interface Props {
@@ -139,6 +140,8 @@ export function SettingsSheet({ settings, onChange, onClose }: Props) {
         <input type="checkbox" checked={settings.largeText} onChange={(e) => onChange({ largeText: e.currentTarget.checked })} />
         <span>Extra large text</span>
       </label>
+
+      <About />
 
       <button
         class="btn danger"

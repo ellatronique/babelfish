@@ -30,6 +30,8 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  // Update checks must always hit the network.
+  if (url.pathname.endsWith('/version.json')) return;
 
   // App shell: network first so deploys show up, cached copy when offline.
   // The query string is ignored so share-target URLs (?text=...) still resolve offline.

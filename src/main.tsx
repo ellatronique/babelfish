@@ -18,6 +18,15 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
         window.dispatchEvent(new CustomEvent('babelfish:update', { detail: reg.waiting }));
       }
       reg.addEventListener('updatefound', () => reg.installing && announce(reg.installing));
+      // Home-screen apps often resume instead of reloading, so the browser never re-checks.
+      // Check whenever the app comes back to the foreground (at most once a minute).
+      let lastCheck = Date.now();
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && Date.now() - lastCheck > 60_000) {
+          lastCheck = Date.now();
+          reg.update().catch(() => {});
+        }
+      });
     });
     let reloaded = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
