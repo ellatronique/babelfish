@@ -1,6 +1,6 @@
 {
   "name": "babelfish",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Privacy-first PWA that polishes second-language messages without sanding off your voice. BYOK via OpenRouter.",
   "license": "MIT",

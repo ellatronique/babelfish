@@ -2,6 +2,15 @@
 
 export type Register = 'dating' | 'casual' | 'pro';
 export type Polish = 'light' | 'natural';
+/** Drives grammatical agreement (e.g. French "contente"/"content"). "unset" must never mean masculine. */
+export type Gender = 'unset' | 'woman' | 'man' | 'nonbinary';
+
+export const GENDER_OPTIONS: { value: Gender; label: string }[] = [
+  { value: 'woman', label: 'Woman' },
+  { value: 'man', label: 'Man' },
+  { value: 'nonbinary', label: 'Non-binary' },
+  { value: 'unset', label: 'Not set' },
+];
 
 export interface Settings {
   apiKey: string;
@@ -12,6 +21,8 @@ export interface Settings {
   register: Register;
   polish: Polish;
   keepImperfections: boolean;
+  myGender: Gender; // the writer
+  theirGender: Gender; // the person being written to
   largeText: boolean;
 }
 
@@ -42,6 +53,8 @@ export const DEFAULTS: Settings = {
   register: 'dating',
   polish: 'natural',
   keepImperfections: false,
+  myGender: 'unset',
+  theirGender: 'unset',
   largeText: false,
 };
 

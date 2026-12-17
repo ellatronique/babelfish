@@ -10,7 +10,7 @@ export function Segmented<T extends string>({ label, options, value, onChange }:
   return (
     <fieldset class="segmented">
       <legend>{label}</legend>
-      <div class="seg-track">
+      <div class={options.length > 3 ? 'seg-track many' : 'seg-track'}>
         {options.map((o) => (
           <label key={o.value} class={o.value === value ? 'seg on' : 'seg'}>
             <input type="radio" name={label} value={o.value} checked={o.value === value} onChange={() => onChange(o.value)} />

@@ -145,6 +145,12 @@ main {
   justify-content: center;
 }
 
+.seg-track.many .seg {
+  font-size: 0.82rem;
+  padding-inline: 0.15rem;
+  white-space: nowrap;
+}
+
 .seg input {
   position: absolute;
   opacity: 0;
@@ -325,6 +331,11 @@ select:focus {
   cursor: pointer;
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+.link-btn.hint {
+  font-size: 0.9rem;
+  padding: 0;
 }
 
 .actions {

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { listModels, type ModelInfo } from '../lib/openrouter';
 import { About } from './About';
-import { forgetEverything, SUGGESTED_MODELS, VOICE_PRESETS, type Settings } from '../lib/settings';
+import { forgetEverything, GENDER_OPTIONS, SUGGESTED_MODELS, VOICE_PRESETS, type Settings } from '../lib/settings';
+import { Segmented } from './Segmented';
 
 interface Props {
   settings: Settings;
@@ -122,6 +123,11 @@ export function SettingsSheet({ settings, onChange, onClose }: Props) {
         <input value={settings.nativeLanguage} onInput={(e) => onChange({ nativeLanguage: e.currentTarget.value })} />
         <small>Your native language and dialect. Notes are written in this too.</small>
       </label>
+
+      <div class="field">
+        <Segmented label="I am" options={GENDER_OPTIONS} value={settings.myGender} onChange={(myGender) => onChange({ myGender })} />
+        <small>So words about you agree with you (contente / content). Stored on this device and sent only with your messages.</small>
+      </div>
 
       <div class="field">
         <span class="field-label">How I sound</span>

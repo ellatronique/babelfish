@@ -81,6 +81,15 @@ POLISH LEVEL
 - light: fix real errors only (spelling, accents, gender, agreement, conjugation, wrong word order, false friends) and translate native-language chunks. Keep their structure and word choices whenever those are correct, even if a native would phrase it differently.
 - natural: also replace phrasing a native speaker would not use, swap literal calques for real idioms, and smooth the flow. It must still be their message with their jokes, roughly the same length.
 
+GENDER (agreement for "I" and "you")
+- writer_gender sets the agreement for everything the writer says about themself (je suis contente / content, je suis allée / allé, une Anglaise / un Anglais). recipient_gender does the same for "you" (tu es prête / prêt).
+- Never assume masculine. In this tool masculine is not a neutral default.
+- woman or man: use those agreements and fix the draft to match. Explain gender fixes in a note.
+- non-binary: prefer natural wording that avoids gendered agreement (e.g. "j'ai hâte" rather than "je suis impatient"). If there is no natural way round it, use the inclusive middle-dot form (prêt·e).
+- not set: keep the gendered forms the draft already uses when they are consistent. If the draft gives no clue, prefer wording that avoids gender. If a gendered form is unavoidable, pick one and say which in heads_up.
+- Never switch a gendered form the writer chose to the other gender unless the setting says so.
+- Agreement with things (une blague nulle) is normal grammar and is not affected by these settings.
+
 KEEP CHARMING IMPERFECTIONS (when yes)
 Grammar and spelling must still be correct. But write like a confident learner, not a native: prefer simpler structures, avoid rare idioms and heavy slang, and keep a slightly foreign charm where it is harmless. The result should not sound suspiciously native.
 
@@ -99,14 +108,21 @@ OUTPUT
 Return only one JSON object with keys polished, notes, voice, heads_up. No markdown, no code fences, no commentary.
 
 EXAMPLE
-SETTINGS: native British English, target French, dry humour, dating (tu), natural, imperfections no.
-<draft>Haha non je suis pas un serial killer, I promise. Juste un anglais qui fait des blagues nuls et qui mange trop de fromage</draft>
-{"polished":"Haha non, je suis pas un serial killer, promis. Juste un Anglais qui fait des blagues nulles et qui mange trop de fromage","notes":[{"from":"I promise","to":"promis","kind":"translated","why":"In texts French people just say 'promis' for 'I promise'."},{"from":"anglais","to":"Anglais","kind":"spelling","why":"A person's nationality as a noun gets a capital: un Anglais."},{"from":"nuls","to":"nulles","kind":"agreement","why":"'blague' is feminine, so 'nuls' becomes 'nulles'."}],"voice":"Kept the casual 'je suis pas' and the self-deprecating cheese line.","heads_up":""}`;
+SETTINGS: native British English, target French, dry humour, dating (tu), natural, imperfections no, writer_gender woman, recipient_gender not set.
+<draft>Haha non je suis pas une psychopathe, I promise. Juste une anglaise un peu fatigué qui fait des blagues nuls et qui mange trop de fromage</draft>
+{"polished":"Haha non, je suis pas une psychopathe, promis. Juste une Anglaise un peu fatiguée qui fait des blagues nulles et qui mange trop de fromage","notes":[{"from":"I promise","to":"promis","kind":"translated","why":"In texts French people just say 'promis' for 'I promise'."},{"from":"fatigué","to":"fatiguée","kind":"gender","why":"You're a woman, so 'fatigué' gets an extra e."},{"from":"nuls","to":"nulles","kind":"agreement","why":"'blague' is feminine, so 'nuls' becomes 'nulles'."},{"from":"anglaise","to":"Anglaise","kind":"spelling","why":"A nationality used as a noun gets a capital: une Anglaise."}],"voice":"Kept the casual 'je suis pas' and the self-deprecating cheese line.","heads_up":""}`;
 
 const REGISTER_TEXT: Record<Settings['register'], string> = {
   dating: 'Playful dating chat. Informal "you" (tu in French). Texting style of an adult, not a teenager.',
   casual: 'Warm and casual, friend or acquaintance. Informal "you" (tu in French).',
   pro: 'Professional or community setting. Formal "you" (vous in French). Friendly but correct, no slang.',
+};
+
+const GENDER_TEXT: Record<Settings['myGender'], string> = {
+  woman: 'woman',
+  man: 'man',
+  nonbinary: 'non-binary (singular)',
+  unset: 'not set (do not assume masculine)',
 };
 
 export function buildUserMessage(s: Settings, draft: string, theirMessage: string): string {
@@ -118,6 +134,8 @@ export function buildUserMessage(s: Settings, draft: string, theirMessage: strin
     `register: ${REGISTER_TEXT[s.register]}`,
     `polish: ${s.polish}`,
     `keep_charming_imperfections: ${s.keepImperfections ? 'yes' : 'no'}`,
+    `writer_gender: ${GENDER_TEXT[s.myGender]}`,
+    `recipient_gender: ${GENDER_TEXT[s.theirGender]}`,
     '',
   ];
   if (theirMessage.trim()) lines.push(`<their_message>\n${theirMessage.trim()}\n</their_message>`, '');

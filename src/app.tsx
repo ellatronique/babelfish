@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { polish, PolishError } from './lib/openrouter';
 import type { PolishResult } from './lib/prompt';
-import { loadDraft, loadSettings, saveDraft, saveSettings, type Register, type Settings } from './lib/settings';
+import { GENDER_OPTIONS, loadDraft, loadSettings, saveDraft, saveSettings, type Register, type Settings } from './lib/settings';
 import { SettingsSheet } from './components/SettingsSheet';
 import { ResultCard } from './components/ResultCard';
 import { Segmented } from './components/Segmented';
@@ -123,6 +123,12 @@ export function App() {
       <main>
         <section class="controls" aria-label="Message settings">
           <Segmented label="Who's it for" options={REGISTERS} value={settings.register} onChange={(register) => patch({ register })} />
+          <Segmented label="Writing to" options={GENDER_OPTIONS} value={settings.theirGender} onChange={(theirGender) => patch({ theirGender })} />
+          {settings.myGender === 'unset' && (
+            <button class="link-btn hint" onClick={() => setSettingsOpen(true)}>
+              Set your own gender in Settings, so words about you agree with you
+            </button>
+          )}
           <Segmented
             label="How much polish"
             options={[
